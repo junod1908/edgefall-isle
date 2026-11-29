@@ -1,64 +1,182 @@
-// The digger: a box that walks, jumps and falls through the block grid, stopped by solid cells
-// on each axis in turn, and the reach test for which cell the mouse points at.
-import { LAVA, PLAYER } from './config.js';
+// The player's body and eyes: pointer-lock mouse look, WASD walking, gravity, a space-bar
+// jump, and box collision against every solid voxel.
+import * as THREE from '../vendor/three.module.min.js';
 
-export function createPlayer(world) {
-  const body = { x: 0, y: 0, vx: 0, vy: 0, onGround: false, facing: 1 };
+const EYE_HEIGHT = 1.62;
+const BODY_HEIGHT = 1.8;
+const BODY_RADIUS = 0.32;
+const WALK_SPEED = 5.2;
+const JUMP_SPEED = 8.2;
+const GRAVITY = 26;
+const MOUSE_SENSITIVITY = 0.0022;
+const MAX_PITCH = Math.PI / 2 - 0.02;
+const VOID_Y = -12;
 
-  function spawn(x) {
-    body.x = x + 0.5 - PLAYER.width / 2;
-    body.y = world.topAt(x) - PLAYER.height - 0.01;
-    body.vx = 0;
-    body.vy = 0;
-  }
+/** Half-open box overlap between the player's body and one voxel. */
+function bodyTouchesBlock(minX, maxX, minY, maxY, minZ, maxZ, bx, by, bz) {
+  return maxX > bx && minX < bx + 1 && maxY > by && minY < by + 1 && maxZ > bz && minZ < bz + 1;
+}
 
-  function blocked(x, y) {
-    const x0 = Math.floor(x);
-    const x1 = Math.floor(x + PLAYER.width - 1e-4);
-    const y0 = Math.floor(y);
-    const y1 = Math.floor(y + PLAYER.height - 1e-4);
-    for (let cy = y0; cy <= y1; cy += 1) for (let cx = x0; cx <= x1; cx += 1) if (world.solid(cx, cy)) return true;
+/**
+ * Create the player, listening for the keyboard and for mouse movement while the pointer is
+ * locked. `onFall` is called when the player drops off the isle into the clouds.
+ */
+export function createPlayer({ camera, world, spawn, canvas, onFall }) {
+  const position = new THREE.Vector3(spawn.x, spawn.y, spawn.z);
+  const velocity = new THREE.Vector3();
+  const heldKeys = new Set();
+  let yaw = 0;
+  let pitch = -0.34;
+  let grounded = false;
+  let jumpQueued = false;
+  let pointerLocked = false;
+
+  function bodyCollides(x, y, z) {
+    const minX = x - BODY_RADIUS;
+    const maxX = x + BODY_RADIUS;
+    const minY = y;
+    const maxY = y + BODY_HEIGHT;
+    const minZ = z - BODY_RADIUS;
+    const maxZ = z + BODY_RADIUS;
+    for (let bx = Math.floor(minX); bx <= Math.floor(maxX); bx += 1) {
+      for (let by = Math.floor(minY); by <= Math.floor(maxY); by += 1) {
+        for (let bz = Math.floor(minZ); bz <= Math.floor(maxZ); bz += 1) {
+          if (!world.isSolid(bx, by, bz)) continue;
+          if (bodyTouchesBlock(minX, maxX, minY, maxY, minZ, maxZ, bx, by, bz)) return true;
+        }
+      }
+    }
     return false;
   }
 
-  /** Advance one step with `move` (-1, 0, 1) and `jump`; returns true when the body touches lava. */
-  function update(dt, move, jump) {
-    body.vx = move * PLAYER.speed;
-    if (move !== 0) body.facing = move;
-    if (jump && body.onGround) body.vy = -PLAYER.jump;
-    body.vy = Math.min(body.vy + PLAYER.gravity * dt, 30);
+  function respawn() {
+    position.set(spawn.x, spawn.y, spawn.z);
+    velocity.set(0, 0, 0);
+    grounded = false;
+  }
 
-    const nx = body.x + body.vx * dt;
-    if (!blocked(nx, body.y)) body.x = nx;
-    else body.vx = 0;
+  /** Put the player's feet at a point, facing a given way. Used when a run starts over. */
+  function teleport(x, y, z, nextYaw = yaw, nextPitch = pitch) {
+    position.set(x, y, z);
+    velocity.set(0, 0, 0);
+    yaw = nextYaw;
+    pitch = nextPitch;
+    camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    camera.position.set(position.x, position.y + EYE_HEIGHT, position.z);
+  }
 
-    const ny = body.y + body.vy * dt;
-    body.onGround = false;
-    if (!blocked(body.x, ny)) body.y = ny;
-    else {
-      if (body.vy > 0) {
-        body.y = Math.floor(ny + PLAYER.height) - PLAYER.height - 0.001;
-        body.onGround = true;
-      } else body.y = Math.ceil(ny);
-      body.vy = 0;
+  function requestPointerLock() {
+    if (canvas && canvas.requestPointerLock) canvas.requestPointerLock();
+  }
+
+  function handleKeyDown(event) {
+    if (!pointerLocked) return;
+    heldKeys.add(event.code);
+    if (event.code === 'Space') {
+      if (!event.repeat) jumpQueued = true;
+      event.preventDefault();
     }
-    if (blocked(body.x, body.y)) body.y -= 1; // a block fell onto the player: step up out of it
-    const fx = Math.floor(body.x + PLAYER.width / 2);
-    const fy = Math.floor(body.y + PLAYER.height - 0.2);
-    return world.get(fx, fy) === LAVA || world.get(fx, fy + 1) === LAVA;
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) {
+      event.preventDefault();
+    }
   }
 
-  /** Whether a cell is within reach of the player's middle. */
-  function reaches(cx, cy) {
-    const mx = body.x + PLAYER.width / 2;
-    const my = body.y + PLAYER.height / 2;
-    return Math.hypot(cx + 0.5 - mx, cy + 0.5 - my) <= PLAYER.reach;
+  function handleKeyUp(event) {
+    heldKeys.delete(event.code);
   }
 
-  /** Whether a cell overlaps the player's box (no placing a block inside yourself). */
-  function overlaps(cx, cy) {
-    return cx + 1 > body.x && cx < body.x + PLAYER.width && cy + 1 > body.y && cy < body.y + PLAYER.height;
+  function handleMouseMove(event) {
+    if (!pointerLocked) return;
+    yaw -= event.movementX * MOUSE_SENSITIVITY;
+    pitch -= event.movementY * MOUSE_SENSITIVITY;
+    pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pitch));
   }
 
-  return { body, spawn, update, reaches, overlaps };
+  function handlePointerLockChange() {
+    pointerLocked = document.pointerLockElement !== null;
+    if (!pointerLocked) {
+      heldKeys.clear();
+      jumpQueued = false;
+    }
+  }
+
+  /** One fixed simulation step: walk, fall, land and jump. */
+  function update(dt) {
+    camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    camera.position.set(position.x, position.y + EYE_HEIGHT, position.z);
+
+    const forwardInput = (heldKeys.has('KeyW') || heldKeys.has('ArrowUp') ? 1 : 0) - (heldKeys.has('KeyS') || heldKeys.has('ArrowDown') ? 1 : 0);
+    const sideInput = (heldKeys.has('KeyD') || heldKeys.has('ArrowRight') ? 1 : 0) - (heldKeys.has('KeyA') || heldKeys.has('ArrowLeft') ? 1 : 0);
+
+    let wishX = -Math.sin(yaw) * forwardInput + Math.cos(yaw) * sideInput;
+    let wishZ = -Math.cos(yaw) * forwardInput - Math.sin(yaw) * sideInput;
+    const wishLength = Math.hypot(wishX, wishZ);
+    if (wishLength > 0) {
+      wishX = (wishX / wishLength) * WALK_SPEED;
+      wishZ = (wishZ / wishLength) * WALK_SPEED;
+    }
+    velocity.x = wishX;
+    velocity.z = wishZ;
+    velocity.y -= GRAVITY * dt;
+    if (jumpQueued) {
+      if (grounded) velocity.y = JUMP_SPEED;
+      jumpQueued = false;
+    }
+
+    position.x += velocity.x * dt;
+    if (bodyCollides(position.x, position.y, position.z)) {
+      position.x -= velocity.x * dt;
+      velocity.x = 0;
+    }
+    position.z += velocity.z * dt;
+    if (bodyCollides(position.x, position.y, position.z)) {
+      position.z -= velocity.z * dt;
+      velocity.z = 0;
+    }
+    const previousY = position.y;
+    position.y += velocity.y * dt;
+    if (bodyCollides(position.x, position.y, position.z)) {
+      position.y = previousY;
+      if (velocity.y < 0) grounded = true;
+      velocity.y = 0;
+    } else {
+      grounded = false;
+    }
+
+    if (position.y < VOID_Y) {
+      respawn();
+      if (onFall) onFall();
+    }
+  }
+
+  /** True when a block cell would overlap the player's body, so a block is never placed inside them. */
+  function overlaysBlock(x, y, z) {
+    return bodyTouchesBlock(
+      position.x - BODY_RADIUS,
+      position.x + BODY_RADIUS,
+      position.y,
+      position.y + BODY_HEIGHT,
+      position.z - BODY_RADIUS,
+      position.z + BODY_RADIUS,
+      x,
+      y,
+      z,
+    );
+  }
+
+  window.addEventListener('keydown', handleKeyDown);
+  window.addEventListener('keyup', handleKeyUp);
+  document.addEventListener('mousemove', handleMouseMove);
+  document.addEventListener('pointerlockchange', handlePointerLockChange);
+
+  return {
+    update,
+    requestPointerLock,
+    respawn,
+    teleport,
+    overlaysBlock,
+    isPointerLocked: () => pointerLocked,
+    getPosition: () => position,
+    getCamera: () => camera,
+  };
 }

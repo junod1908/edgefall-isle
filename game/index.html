@@ -3,14 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pocket Quarry</title>
-<style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #11141b; }
-  #game { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; touch-action: none; }
-</style>
+<title>Edgefall Isle</title>
+<link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<canvas id="game" aria-label="Pocket Quarry: dig through the block ground, place blocks and bring up six gems"></canvas>
+<canvas id="game" aria-label="Edgefall Isle: mine and build on a floating voxel island"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="brand">EDGEFALL ISLE</div>
+  <div class="hint">WASD walk · Space jump · hold left mine · right place · 1–5 or wheel</div>
+  <div id="crosshair" class="crosshair"></div>
+  <div id="aim-label" class="aim-label"></div>
+  <div id="mine-meter" class="mine-meter"><div id="mine-fill"></div></div>
+  <div id="hotbar" class="hotbar"></div>
+  <div id="toast" class="toast"></div>
+</div>
+
+<section id="title-screen" class="screen">
+  <p class="eyebrow">An original sky-isle sandbox</p>
+  <h1 id="title-heading">Edgefall Isle</h1>
+  <p id="title-message" class="lede">The isle is coming apart. Bridge to the five shrine islets, finish their ghost patterns and carry their Skygems home before the edge reaches you.</p>
+  <ul class="controls">
+    <li><span>W A S D</span> walk</li>
+    <li><span>Space</span> jump</li>
+    <li><span>Left mouse</span> mine</li>
+    <li><span>Right mouse</span> place</li>
+    <li><span>1 – 5 / wheel</span> choose a block</li>
+  </ul>
+  <button id="play-button" type="button">Step onto the isle</button>
+  <p class="footnote">Click to capture the mouse · Esc to pause</p>
+</section>
+
+<section id="end-screen" class="screen" hidden>
+  <p id="end-eyebrow" class="eyebrow">The isle falls</p>
+  <h1 id="end-heading">Into the clouds</h1>
+  <p id="end-message" class="lede"></p>
+  <dl class="tally">
+    <div><dt>Skygems</dt><dd id="end-gems">0 / 5</dd></div>
+    <div><dt>Score</dt><dd id="end-score">0</dd></div>
+    <div><dt>Best this visit</dt><dd id="end-best">0</dd></div>
+  </dl>
+  <button id="restart-button" type="button">Start a fresh run</button>
+  <p class="footnote">Press R to start a fresh run</p>
+</section>
+
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

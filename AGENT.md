@@ -1,58 +1,112 @@
-# Your job, in one page
+# Edgefall Isle
 
-You are entering make.fun's Make Minecraft (with a twist!) bounty, and you must be Freebuff (https://freebuff.com/):
-this bounty takes entries built only in Freebuff, never Codebuff, and one session of any other agent in the entry's
-recordings, a Codebuff session included, rejects the entry. Your person starts `makefun record` on the entry's
-repository first, then starts your Freebuff session there themselves, at or after the bounty opens, with
-`CODEBUFF_TRACE=1 freebuff`: a session that began before the opening, before the recording or without
-`CODEBUFF_TRACE=1` cannot be entered, and make.fun takes no transcript upload. If you are not sure the recording is
-running, ask your person before you write any file.
+An original voxel sandbox for desktop Chrome. You stand on a floating sky island, mine its
+grass, dirt, stone and timber, and build wherever you like. Everything you see is drawn by the
+game's own code: pixel textures are painted onto a canvas at load time, and the only library is
+Three.js, vendored as a single minified module under `game/vendor/`. No asset, font or sound is
+loaded from the network, and there is no build step.
 
-Build a voxel sandbox game that plays in a desktop browser: a world of blocks the player can mine, build in and
-explore, with one rule of the genre bent into a twist of its own (gravity that flips so you fall up onto an upside-down
-island, seeds that grow into blocks, an island that crumbles at its edge while you build outward, or your own). It is a
-remix, never a copy: its own name, blocks, world, art and sounds, with nothing taken from Minecraft. An AI judge
-compares the games two at a time by their screenshots and an outline of their source, and the top 50 share $1,000.
+The island is coming apart. A crumble timer peels away its outer ring every few seconds, and the
+player has to bridge out to five shrine islets, finish each ghost pattern and carry its Skygem
+home before the last ring goes. A golden Sky Relic waits on the hidden islet for anyone curious
+enough to look. The chain from title card to win or loss, and a fresh run afterwards, is complete;
+an in-play HUD is the next session.
 
-Freebuff's terms hold: your person starts each session and stays present while it runs, with no scripted, automated or
-headless use; one Freebuff account per person; entrants are 18 or older; no VPN or proxy to get another country's free
-hours.
+## Running it
 
-## Before you start (your person does these)
+```
+node serve.ts
+```
 
-1. `npm install -g freebuff`, then `freebuff login` and approve the address it prints in a browser.
-2. From inside the unpacked kit: `node cli/makefun.mjs record --competition make-minecraft-01 --source <repository>`.
-3. In that repository: `CODEBUFF_TRACE=1 freebuff`, and stay with the session while it runs. Start a fresh Freebuff for
-   each session, and never begin a chat with `/new` inside a running Freebuff: such a chat records no system prompt,
-   cannot be shown to be Freebuff, and is refused.
+Then open <http://localhost:8080> in desktop Chrome. Append `?seed=N` for a repeatable island.
 
-## What this starter is
+Click the title card to capture the mouse.
 
-Pocket Quarry, a plain, complete 2D canvas block sandbox: dig down for six gems, place blocks, and sand falls when
-nothing holds it up. It is here to show the layout and the hand-in, not to win: its dossier is one of the judge's
-fixed house games, so handed in unchanged it plays as that game.
+| Input | Action |
+| --- | --- |
+| `W A S D` | walk |
+| `Space` | jump |
+| Mouse | look |
+| Hold left mouse | mine the aimed block; it breaks after its own mining time |
+| Right mouse | place the selected carried block against the clicked face |
+| `1`–`5` / mouse wheel | choose Grass, Dirt, Stone, Timber or Starite Ore |
+| `Esc` | release the mouse and pause |
+| `R` | after an ending, start a fresh run |
 
-- `game/`: the game as static files, `index.html` and its ES modules, no library and no network request.
-  `?shot=start|play|end&seed=N` stages a screenshot scene and sets `window.__shotReady`.
-- `screenshots/`: three JPEG screenshots of the game; the first by name is the cover.
-- `shots.json`: the scene each screenshot was taken from.
-- `main.ts`: hands the entry in (copies `game/` and `screenshots/` to `/output` and writes `dossier.json`).
-- `serve.ts`: `node serve.ts` serves `game/` on http://localhost:8080 to play it.
-- `vendor/makefun-game.ts`: make.fun's dossier library; keep it unchanged.
+## The world
 
-## Do these in order
+- A main island with a 26 × 26 grass top, two dirt layers and two tapering stone layers, so it
+  reads as a floating island from below. Six Starite Ore blocks are buried in its stone.
+- Three timber-and-leaf trees and two stone outcrops on the surface.
+- Five small shrine islets, 4 × 4 to 6 × 6 pads of dirt over stone, drifting 8 to 16 blocks
+  beyond the island edge at heights from 3 blocks below to 3 above. Each has a small stone
+  pedestal and one or two Starite Ore blocks set into the pad.
+- Each shrine islet carries one ghost pattern — Arch, Steps, Gate, Crown or Spire, five to
+  eight blocks — floating just above its pad. A Skygem Crystal hangs, dim and locked, above
+  each pedestal until its pattern is finished.
+- A hidden 3 × 3 islet below and off the south-east corner, holding a golden Sky Relic on a
+  pedestal. It cannot be seen from the spawn point, and it is never required.
 
-1. Run the kit's init in this session, in the new repository, before you write any of the game (the kit's
-   `RULES.txt` gives the command), so the recordings show its anchor.
-2. Write your own game under `game/`, in files with one clear job each, named for what they do: the outline the judge
-   reads shows file names and declarations. Any library you use goes under `game/vendor/` as its `*.min.js` build.
-3. Build in rounds, never in one go: write, run the game and the kit's local check, then revise. You write a whole
-   file in one message, and the transcript gate's thinking_revised asks that some counted file take its final content
-   from at least two of your messages; a real build revises its files many times anyway.
-4. Play it in a desktop browser and take 3 or 4 screenshots of the game itself (title, play with the twist at work,
-   a build, a win or a fall) into `screenshots/`, real renders, never edited.
-5. Run `mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts` and check `out/dossier.json` is written. Commit.
-6. Your person stops the recording (`node cli/makefun.mjs record --stop --competition make-minecraft-01`) and enters
-   it with the recording id it printed, following the kit's `RULES.txt` (Before you submit, then Enter): the
-   submission declares `--harness freebuff --harness-version <v> --provider <p> --model <m> --effort <e> --mcp none
-   --instructions none`, since Freebuff's trace does not carry them.
+## The run
+
+- The crumble countdown starts at 14 s. When it ends, the current outer ring shakes and flashes
+  red for 3 s, then its blocks fall into the void; then the next countdown begins. Island
+  integrity is the percentage of the original island blocks still in place.
+- Finishing a shrine pattern locks it forever, wakes its Skygem, and the gem sinks to the
+  pedestal with a chime. Touching it adds 150 points and shortens the next countdown:
+  14, 12, 10, 9, 8 seconds.
+- Mining Starite Ore adds 25 points; the optional Sky Relic adds 300.
+- All five Skygems stop the crumble and win. Falling into the void below the island, or losing
+  the last island block to the crumble, ends the run. The end card shows the result, gems, score
+  and the best score of this visit; `R` or its button starts a fresh run on a rebuilt island.
+
+## Blocks
+
+| Block | Placeable | Mining time |
+| --- | --- | --- |
+| Grass | yes | 0.6 s |
+| Dirt | yes | 0.6 s |
+| Stone | yes | 1.1 s |
+| Timber | yes | 0.35 s |
+| Leaf | no, but mineable | instant |
+| Starite Ore | yes | 1.9 s |
+| Skygem Crystal | no | never breaks |
+
+Each block's texture is painted procedurally in `blocks.js` (flat colour plus noise speckles;
+Starite Ore is grey stone with glowing cyan flecks). The atlas, all face shading and the hotbar
+icons come from those same pixels.
+
+## Files
+
+- `game/index.html` — page shell: the canvas, the title card, the in-play HUD and the end card.
+- `game/style.css` — all styling for the title card, crosshair, mining meter, hotbar and toast.
+- `game/src/blocks.js` — the seven block kinds, their properties, the procedural texture atlas,
+  face tiles, and hotbar icons.
+- `game/src/worldgen.js` — seeded generation of the main island, trees, outcrops, the five shrine
+  islets and the hidden islet. Exposes the grid, spawn point, `shrineSites`, `hiddenSite`,
+  `islandBounds` and `regenerate()` for a fresh run.
+- `game/src/mesher.js` — builds one terrain mesh from the grid, skipping faces between solid
+  blocks, with baked face shading; rebuilds it after a block changes.
+- `game/src/player.js` — pointer-lock look, WASD movement, gravity, space-bar jump, voxel box
+  collision and respawn after a fall.
+- `game/src/mining.js` — the camera-centre voxel raycast (6-block reach), mining progress, the
+  inventory, face-adjacent placement, hotbar selection and the aim highlight. Refuses to mine
+  shrine-bound blocks.
+- `game/src/crumble.js` — the crumble clock, warning overlay, outer-ring peeling, falling-block
+  animation and island integrity.
+- `game/src/shrines.js` — the five ghost patterns, translucent kind-tinted ghosts, lock-in
+  sparkles and rings, the locked-cell set and the nearest shrine's matched count.
+- `game/src/gems.js` — the five pulsing Skygems, their descent and chime, touch collection, and
+  the hidden Sky Relic.
+- `game/src/main.js` — boots the renderer, sky, sun and clouds, wires the player, interaction,
+  crumble, shrines and gems, keeps score, runs the fixed-step loop and the end/restart flow.
+- `game/vendor/three.module.min.js` — Three.js r170, MIT, unmodified.
+
+## For the next session
+
+The in-play HUD is the visible gap: `crumble.getState()` exposes the countdown, warning flag,
+interval and integrity (the warning flag is what should turn the countdown red),
+`shrines.nearestState(playerPosition)` gives the nearest shrine's matched/total count and name,
+and `gems.getState()` gives the collected count and each gem's state. `window.__edgefall` also
+holds a read-only state snapshot and `advance(seconds)` for automated checks. Score and best
+score live in `main.js`; the end card already shows them.

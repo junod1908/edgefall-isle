@@ -1,0 +1,335 @@
+/* Edgefall Isle: the page shell, the title card, and the in-play HUD. */
+
+:root {
+  --ink: #16282c;
+  --parchment: #f7efd9;
+  --gold: #e9c368;
+  --teal: #2c7773;
+  --deep: #0f2226;
+  --glass: rgba(15, 34, 38, 0.62);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--deep);
+  color: var(--parchment);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  user-select: none;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: none;
+}
+
+[hidden] { display: none !important; }
+.hidden { display: none !important; }
+
+/* ---- title and pause card ---- */
+
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 28%, rgba(233, 195, 104, 0.16), transparent 42%),
+    linear-gradient(180deg, rgba(15, 34, 38, 0.58), rgba(8, 19, 22, 0.9));
+  cursor: pointer;
+}
+
+.eyebrow {
+  margin: 0 0 14px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.36em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.screen h1 {
+  margin: 0;
+  font-size: clamp(52px, 9vw, 124px);
+  font-weight: 800;
+  line-height: 0.94;
+  letter-spacing: 0.015em;
+  color: var(--parchment);
+  text-shadow: 0 6px 0 rgba(9, 23, 26, 0.35), 0 24px 60px rgba(0, 0, 0, 0.4);
+}
+
+.lede {
+  max-width: 540px;
+  margin: 22px 0 0;
+  font-size: 17px;
+  line-height: 1.55;
+  color: rgba(247, 239, 217, 0.82);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 14px;
+  max-width: 620px;
+  margin: 30px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: rgba(247, 239, 217, 0.78);
+}
+
+.controls li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid rgba(247, 239, 217, 0.16);
+  border-radius: 999px;
+  background: rgba(15, 34, 38, 0.45);
+}
+
+.controls span {
+  font-weight: 700;
+  color: var(--parchment);
+}
+
+#play-button,
+#restart-button {
+  margin-top: 34px;
+  padding: 15px 34px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #20302f;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 8px 0 #a9873c, 0 18px 40px rgba(0, 0, 0, 0.35);
+  transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
+}
+
+#play-button:hover,
+#restart-button:hover {
+  background: #f4d489;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 0 #a9873c, 0 22px 44px rgba(0, 0, 0, 0.38);
+}
+
+#play-button:active,
+#restart-button:active {
+  transform: translateY(4px);
+  box-shadow: 0 4px 0 #a9873c, 0 10px 22px rgba(0, 0, 0, 0.3);
+}
+
+.footnote {
+  margin: 22px 0 0;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: rgba(247, 239, 217, 0.5);
+}
+
+.tally {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin: 32px 0 0;
+  padding: 0;
+}
+
+.tally div {
+  min-width: 132px;
+  padding: 12px 18px;
+  border: 1px solid rgba(247, 239, 217, 0.18);
+  border-radius: 14px;
+  background: rgba(15, 34, 38, 0.55);
+}
+
+.tally dt {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(247, 239, 217, 0.6);
+}
+
+.tally dd {
+  margin: 6px 0 0;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+/* ---- in-play HUD ---- */
+
+#hud {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.brand {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  color: rgba(247, 239, 217, 0.9);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.hint {
+  position: absolute;
+  top: 22px;
+  right: 24px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: rgba(247, 239, 217, 0.55);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid rgba(247, 239, 217, 0.8);
+  border-radius: 50%;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.4);
+}
+
+.crosshair::after {
+  content: "";
+  position: absolute;
+  inset: 6.5px;
+  border-radius: 50%;
+  background: rgba(247, 239, 217, 0.95);
+}
+
+.aim-label {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 26px);
+  transform: translateX(-50%);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(247, 239, 217, 0.9);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
+}
+
+.mine-meter {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 46px);
+  width: 168px;
+  height: 6px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgba(9, 23, 26, 0.55);
+  border: 1px solid rgba(247, 239, 217, 0.25);
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.mine-meter.active { opacity: 1; }
+
+#mine-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8fe3d6, var(--gold));
+}
+
+.hotbar {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+}
+
+.slot {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid rgba(247, 239, 217, 0.22);
+  border-radius: 10px;
+  background: var(--glass);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+  transition: transform 110ms ease, border-color 110ms ease;
+}
+
+.slot.selected {
+  border-color: var(--gold);
+  transform: translateY(-5px);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.38), 0 0 0 2px rgba(233, 195, 104, 0.25);
+}
+
+.slot canvas {
+  width: 38px;
+  height: 38px;
+  image-rendering: pixelated;
+  border-radius: 3px;
+}
+
+.slot .key {
+  position: absolute;
+  top: 3px;
+  left: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  color: rgba(247, 239, 217, 0.55);
+}
+
+.slot .count {
+  position: absolute;
+  right: 6px;
+  bottom: 2px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--parchment);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.toast {
+  position: absolute;
+  left: 50%;
+  top: 16%;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(9, 23, 26, 0.72);
+  border: 1px solid rgba(247, 239, 217, 0.2);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.toast.visible { opacity: 1; }
