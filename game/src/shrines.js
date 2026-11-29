@@ -96,7 +96,7 @@ function ghostMaterial(kind) {
     outlineMaterials.set(kind, new THREE.LineBasicMaterial({
       color: GHOST_COLORS[kind] ?? 0xffffff,
       transparent: true,
-      opacity: 0.5,
+      opacity: 0.72,
       depthWrite: false,
     }));
   }
@@ -316,7 +316,8 @@ export function createShrines({ world, scene, sites, onShrineComplete, onPositio
 
   function update(dt) {
     time += dt;
-    const pulse = 0.22 + 0.08 * Math.sin(time * 2.1);
+    // Bright sky behind an islet washes a faint ghost out, so the pattern stays clearly readable.
+    const pulse = 0.34 + 0.1 * Math.sin(time * 2.1);
     for (const material of ghostMaterials.values()) material.opacity = pulse;
     for (const shrine of shrines) {
       for (const position of shrine.positions) {

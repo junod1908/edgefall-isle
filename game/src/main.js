@@ -506,4 +506,83 @@ window.__edgefall = {
   restart: resetRun,
 };
 
+// ---- staged screenshots (?shot=start|play|end) -------------------------------
+
+/** Yaw and pitch that put a point at the centre of the screen, seen from a standing spot. */
+function lookAngles(fromX, fromZ, target) {
+  const dx = target.x - fromX;
+  const dy = target.y - (player.getPosition().y + 1.62);
+  const dz = target.z - fromZ;
+  return { yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) };
+}
+
+/** The centre of a shrine's ghost pattern, in world units. */
+function patternCentre(index) {
+  const pattern = shrines.getState()[index].positions;
+  const centre = { x: 0, y: 0, z: 0 };
+  for (const position of pattern) {
+    centre.x += position.x + 0.5;
+    centre.y += position.y + 0.8;
+    centre.z += position.z + 0.5;
+  }
+  centre.x /= pattern.length;
+  centre.y /= pattern.length;
+  centre.z /= pattern.length;
+  return centre;
+}
+
+/**
+ * A run in progress: bridge the gap out to the west shrine with carried blocks, then stand on
+ * the bridge facing its ghost pattern. Every block placed here is a real placement.
+ */
+function stageBridgeRun() {
+  const site = world.shrineSites[4]; // the west islet, level with the main island
+  const bridgeZ = site.minZ + 2;
+  const placeCarried = (x, y, z) => {
+    for (const slot of [2, 1, 0]) { // stone, then dirt, then grass: whatever is in the pack
+      interaction.setSelectedIndex(slot);
+      if (interaction.placeBlockAt(x, y, z)) return true;
+    }
+    return false;
+  };
+  for (let x = site.minX + site.size; x < 35; x += 1) placeCarried(x, site.surfaceY, bridgeZ);
+  // A short jetty south of the islet, so the ghost pattern is seen along its whole row.
+  for (let z = bridgeZ + 3; z <= bridgeZ + 5; z += 1) placeCarried(site.minX + 2, site.surfaceY, z);
+  const fromX = site.minX + 2.5;
+  const fromZ = bridgeZ + 5.5;
+  player.teleport(fromX, site.surfaceY + 1, fromZ, 0, 0);
+  const centre = patternCentre(4);
+  const { yaw, pitch } = lookAngles(fromX, fromZ, centre);
+  player.teleport(fromX, site.surfaceY + 1, fromZ, yaw, pitch);
+}
+
+const shotMode = params.get('shot');
+
+if (shotMode === 'start') {
+  // The title card over the spawn view, turned toward the trees and the open sky.
+  player.teleport(world.spawn.x, world.spawn.y, world.spawn.z, 0.8, -0.1);
+} else if (shotMode === 'play') {
+  runActive = true;
+  hasStarted = true;
+  showPlaying();
+  stageBridgeRun();
+  advance(4);
+} else if (shotMode === 'end') {
+  // A real run: finish one shrine, carry its Skygem, then step off the edge into the void.
+  runActive = true;
+  hasStarted = true;
+  showPlaying();
+  const slotForKind = new Map([[BLOCK.GRASS, 0], [BLOCK.DIRT, 1], [BLOCK.STONE, 2], [BLOCK.TIMBER, 3], [BLOCK.STARITE_ORE, 4]]);
+  for (const position of shrines.getState()[2].positions) {
+    interaction.setSelectedIndex(slotForKind.get(position.kind));
+    interaction.placeBlockAt(position.x, position.y, position.z);
+  }
+  advance(2);
+  const site = world.shrineSites[2];
+  player.teleport(site.minX + 1.5, site.surfaceY + 1, site.minZ + 0.5, 0, 0);
+  advance(0.5);
+  player.teleport(80, 30, 80, Math.PI, -1.1);
+  advance(5);
+}
+
 window.requestAnimationFrame(frame);
