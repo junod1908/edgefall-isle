@@ -9,3 +9,16 @@ Edgefall Isle is a first-person voxel sky island that crumbles ring by ring on a
 ## Running it
 
 Serve the game folder with `node serve.ts` and open <http://localhost:8080> in desktop Chrome.
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| `W A S D` | Walk |
+| `Space` | Jump |
+| Left mouse | Mine |
+| Right mouse | Place |
+| `1` – `5` / wheel | Choose a block |
+| `M` | Mute / unmute sound |
+| `Esc` | Pause |
+| `R` | Restart after a run ends |

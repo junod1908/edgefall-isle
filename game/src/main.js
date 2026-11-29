@@ -1,7 +1,7 @@
 // Boots Edgefall Isle: builds the sky, the floating world and the HUD, starts play on a click,
 // and runs one fixed-step simulation with a render every frame.
 import * as THREE from '../vendor/three.module.min.js';
-import { createAudio } from './audio.js';
+import { createAudio, toggleMute } from './audio.js';
 import { BLOCK } from './blocks.js';
 import { createCrumble } from './crumble.js';
 import { createGems } from './gems.js';
@@ -345,6 +345,7 @@ restartButton.addEventListener('click', (event) => {
 
 window.addEventListener('keydown', (event) => {
   if (event.code === 'KeyR' && runEnded) resetRun();
+  if (event.code === 'KeyM') hud.setMuted(toggleMute());
 });
 
 document.addEventListener('pointerlockchange', () => {

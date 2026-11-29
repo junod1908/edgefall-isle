@@ -1,10 +1,13 @@
 // Every sound in Edgefall Isle is synthesised here with WebAudio: no audio file is loaded.
 // Calls are safe before the first click; a browser simply stays silent until audio is unlocked.
 
+const MASTER_GAIN = 0.6;
+
 let context = null;
 let master = null;
 let noiseBuffer = null;
 let rumble = null;
+let muted = false;
 
 function ensure() {
   if (context === null) {
@@ -12,7 +15,7 @@ function ensure() {
     if (!AudioContextClass) return null;
     context = new AudioContextClass();
     master = context.createGain();
-    master.gain.value = 0.6;
+    master.gain.value = muted ? 0 : MASTER_GAIN;
     master.connect(context.destination);
   }
   if (context.state === 'suspended') context.resume();
@@ -70,8 +73,16 @@ function safe(play) {
   }
 }
 
+/** Mute or unmute every sound in the game; returns the new muted state. */
+export function toggleMute() {
+  muted = !muted;
+  if (master !== null) master.gain.value = muted ? 0 : MASTER_GAIN;
+  return muted;
+}
+
 export function createAudio() {
   function knock() {
+    if (muted) return;
     safe(() => {
       burst({ duration: 0.085, gain: 0.16, frequency: 540, q: 1.1 });
       tone({ frequency: 150, endFrequency: 72, type: 'square', duration: 0.09, gain: 0.08 });
@@ -79,6 +90,7 @@ export function createAudio() {
   }
 
   function thock() {
+    if (muted) return;
     safe(() => {
       burst({ duration: 0.05, gain: 0.07, frequency: 320, q: 1.4 });
       tone({ frequency: 190, endFrequency: 120, type: 'sine', duration: 0.11, gain: 0.12 });
@@ -86,6 +98,7 @@ export function createAudio() {
   }
 
   function sparkle() {
+    if (muted) return;
     safe(() => {
       tone({ frequency: 1568, type: 'sine', duration: 0.22, gain: 0.1 });
       tone({ frequency: 2093, type: 'sine', duration: 0.3, gain: 0.07, delay: 0.05 });
@@ -94,6 +107,7 @@ export function createAudio() {
   }
 
   function chime() {
+    if (muted) return;
     safe(() => {
       [1046.5, 1318.5, 1568].forEach((frequency, index) => {
         tone({ frequency, type: 'sine', duration: 0.55, gain: 0.11, delay: index * 0.07, attack: 0.012 });
@@ -103,6 +117,7 @@ export function createAudio() {
   }
 
   function startRumble() {
+    if (muted) return;
     safe(() => {
       if (rumble !== null) return;
       const source = context.createBufferSource();
@@ -142,6 +157,7 @@ export function createAudio() {
   }
 
   function win() {
+    if (muted) return;
     safe(() => {
       [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((frequency, index) => {
         tone({ frequency, type: 'triangle', duration: 0.5, gain: 0.1, delay: index * 0.13, attack: 0.01 });
@@ -152,6 +168,7 @@ export function createAudio() {
   }
 
   function lose() {
+    if (muted) return;
     safe(() => {
       [392, 329.63, 261.63, 196].forEach((frequency, index) => {
         tone({ frequency, endFrequency: frequency * 0.97, type: 'triangle', duration: 0.6, gain: 0.1, delay: index * 0.17, attack: 0.02 });

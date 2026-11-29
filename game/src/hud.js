@@ -23,6 +23,9 @@ export function createHud() {
   const mineMeter = document.getElementById('mine-meter');
   const mineFill = document.getElementById('mine-fill');
   const toast = document.getElementById('toast');
+  // The controls line sits on the title card; `setMuted` only swaps its trailing label.
+  const muteControl = document.getElementById('mute-control');
+  const muteText = muteControl === null ? null : muteControl.lastChild;
 
   const pips = [];
   for (let i = 0; i < GEM_TOTAL; i += 1) {
@@ -116,5 +119,8 @@ export function createHud() {
     update,
     showToast,
     setVisible: (visible) => root.classList.toggle('hidden', !visible),
+    setMuted: (muted) => {
+      if (muteText !== null) muteText.textContent = muted ? ' unmute' : ' mute';
+    },
   };
 }
