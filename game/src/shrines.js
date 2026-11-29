@@ -117,7 +117,7 @@ function shapeOrigin(site, shape) {
  * Create every shrine, its ghost pattern and the pad each pattern sits on. `onShrineComplete`
  * is called once a pattern's last position locks in.
  */
-export function createShrines({ world, scene, sites, onShrineComplete }) {
+export function createShrines({ world, scene, sites, onShrineComplete, onPositionLocked }) {
   const shrines = [];
   const sparkles = [];
   const lockRings = [];
@@ -272,6 +272,7 @@ export function createShrines({ world, scene, sites, onShrineComplete }) {
       lockedCells.set(key, shrine);
       spawnSparkle(position);
       spawnLockRing(position);
+      if (onPositionLocked) onPositionLocked(position, shrine);
       if (shrine.matched === shrine.total && !shrine.complete) {
         shrine.complete = true;
         for (const locked of shrine.positions) spawnLockRing(locked, 1.6);
@@ -323,8 +324,9 @@ export function createShrines({ world, scene, sites, onShrineComplete }) {
           position.mesh.visible = false;
           continue;
         }
-        const occupied = world.getBlock(position.x, position.y, position.z) !== BLOCK.AIR;
-        position.mesh.visible = !occupied;
+        // A wrong block leaves the ghost showing through, so the needed kind stays readable.
+        const present = world.getBlock(position.x, position.y, position.z);
+        position.mesh.visible = present !== position.kind;
       }
     }
     updateSparkles(dt);
@@ -372,6 +374,7 @@ export function createShrines({ world, scene, sites, onShrineComplete }) {
         z: position.z,
         kind: position.kind,
         matched: position.matched,
+        ghostVisible: position.mesh.visible,
       })),
     })),
   };

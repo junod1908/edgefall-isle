@@ -10,41 +10,75 @@
 <canvas id="game" aria-label="Edgefall Isle: mine and build on a floating voxel island"></canvas>
 
 <div id="hud" class="hidden">
-  <div class="brand">EDGEFALL ISLE</div>
-  <div class="hint">WASD walk · Space jump · hold left mine · right place · 1–5 or wheel</div>
+  <div class="hud-gems">
+    <span class="hud-label">Skygems</span>
+    <span id="hud-gem-count" class="hud-big">0 <i>/ 5</i></span>
+    <span id="hud-gem-pips" class="gem-pips" aria-hidden="true"></span>
+  </div>
+
+  <div id="hud-crumble" class="hud-crumble">
+    <div class="hud-crumble-head">
+      <span class="hud-label">Next crumble</span>
+      <span id="hud-crumble-time" class="hud-clock">14s</span>
+    </div>
+    <div class="hud-bar"><div id="hud-crumble-fill" class="hud-bar-fill crumble"></div></div>
+  </div>
+
+  <div class="hud-score">
+    <span class="hud-label">Score</span>
+    <span id="hud-score" class="hud-big">0</span>
+  </div>
+
   <div id="crosshair" class="crosshair"></div>
   <div id="aim-label" class="aim-label"></div>
   <div id="mine-meter" class="mine-meter"><div id="mine-fill"></div></div>
-  <div id="hotbar" class="hotbar"></div>
   <div id="toast" class="toast"></div>
+
+  <div class="hud-inventory">
+    <span class="hud-label">Carrying</span>
+    <div id="hotbar" class="hotbar"></div>
+  </div>
+
+  <div class="hud-island">
+    <div id="hud-context" class="hud-context"></div>
+    <div class="hud-island-row">
+      <span class="hud-label">Island</span>
+      <div class="hud-bar integrity"><div id="hud-integrity-fill" class="hud-bar-fill integrity"></div></div>
+      <span id="hud-integrity-value" class="hud-clock">100%</span>
+    </div>
+  </div>
 </div>
 
-<section id="title-screen" class="screen">
-  <p class="eyebrow">An original sky-isle sandbox</p>
-  <h1 id="title-heading">Edgefall Isle</h1>
-  <p id="title-message" class="lede">The isle is coming apart. Bridge to the five shrine islets, finish their ghost patterns and carry their Skygems home before the edge reaches you.</p>
-  <ul class="controls">
-    <li><span>W A S D</span> walk</li>
-    <li><span>Space</span> jump</li>
-    <li><span>Left mouse</span> mine</li>
-    <li><span>Right mouse</span> place</li>
-    <li><span>1 – 5 / wheel</span> choose a block</li>
-  </ul>
-  <button id="play-button" type="button">Step onto the isle</button>
-  <p class="footnote">Click to capture the mouse · Esc to pause</p>
+<section id="title-screen" class="screen title-screen">
+  <div class="title-stack">
+    <p class="eyebrow">An original sky-isle sandbox</p>
+    <h1 id="title-heading" class="game-title">Edgefall Isle</h1>
+    <p id="title-message" class="goal">Free all 5 Skygems before the isle crumbles away.</p>
+    <button id="play-button" type="button">Click to play</button>
+    <ul class="controls">
+      <li><span>W A S D</span> walk</li>
+      <li><span>Space</span> jump</li>
+      <li><span>Left mouse</span> mine</li>
+      <li><span>Right mouse</span> place</li>
+      <li><span>1 – 5 / wheel</span> choose a block</li>
+    </ul>
+    <p class="footnote">Click to capture the mouse · Esc to pause</p>
+  </div>
 </section>
 
-<section id="end-screen" class="screen" hidden>
-  <p id="end-eyebrow" class="eyebrow">The isle falls</p>
-  <h1 id="end-heading">Into the clouds</h1>
-  <p id="end-message" class="lede"></p>
-  <dl class="tally">
-    <div><dt>Skygems</dt><dd id="end-gems">0 / 5</dd></div>
-    <div><dt>Score</dt><dd id="end-score">0</dd></div>
-    <div><dt>Best this visit</dt><dd id="end-best">0</dd></div>
-  </dl>
-  <button id="restart-button" type="button">Start a fresh run</button>
-  <p class="footnote">Press R to start a fresh run</p>
+<section id="end-screen" class="screen end-screen" hidden>
+  <div class="title-stack">
+    <p id="end-eyebrow" class="eyebrow">The isle falls</p>
+    <h1 id="end-heading" class="game-title">Into the clouds</h1>
+    <p id="end-message" class="goal"></p>
+    <dl class="tally">
+      <div><dt>Skygems</dt><dd id="end-gems">0 / 5</dd></div>
+      <div><dt>Score</dt><dd id="end-score">0</dd></div>
+      <div><dt>Best this visit</dt><dd id="end-best">0</dd></div>
+    </dl>
+    <p class="retry">Press R to try again</p>
+    <button id="restart-button" type="button">Start a fresh run</button>
+  </div>
 </section>
 
 <script type="module" src="./src/main.js"></script>

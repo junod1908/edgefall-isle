@@ -101,9 +101,8 @@ export function createBlockInteraction({ world, scene, camera, player, shrine, o
     world.setBlock(x, y, z, blockId);
     counts[blockId] -= 1;
     onWorldChange();
-    if (shrine && shrine.onBlockPlaced(x, y, z, blockId)) {
-      if (onBlockPlaced) onBlockPlaced(blockId, x, y, z);
-    }
+    const matchedShrine = shrine ? shrine.onBlockPlaced(x, y, z, blockId) : null;
+    if (onBlockPlaced) onBlockPlaced(blockId, x, y, z, matchedShrine);
     return true;
   }
 

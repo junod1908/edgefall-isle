@@ -1,17 +1,21 @@
 // Boots Edgefall Isle: builds the sky, the floating world and the HUD, starts play on a click,
 // and runs one fixed-step simulation with a render every frame.
 import * as THREE from '../vendor/three.module.min.js';
-import { BLOCK, PLACEABLE_BLOCKS, createBlockIcon } from './blocks.js';
+import { createAudio } from './audio.js';
+import { BLOCK } from './blocks.js';
 import { createCrumble } from './crumble.js';
 import { createGems } from './gems.js';
+import { createHud } from './hud.js';
 import { createTerrainMesh, rebuildTerrainMesh } from './mesher.js';
 import { createBlockInteraction } from './mining.js';
+import { createBlockParticles } from './particles.js';
 import { createPlayer } from './player.js';
 import { createShrines } from './shrines.js';
 import { createIslandWorld } from './worldgen.js';
 
 const STEP = 1 / 60;
 const MAX_STEPS_PER_FRAME = 5;
+const DUSK_SECONDS = 78;
 
 const params = new URLSearchParams(window.location.search);
 const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
@@ -19,15 +23,10 @@ const seed = Number.isInteger(seedParam) ? seedParam : Math.floor(Math.random() 
 
 const canvas = document.getElementById('game');
 const titleScreen = document.getElementById('title-screen');
+const titleEyebrow = titleScreen.querySelector('.eyebrow');
 const titleHeading = document.getElementById('title-heading');
 const titleMessage = document.getElementById('title-message');
 const playButton = document.getElementById('play-button');
-const hudElement = document.getElementById('hud');
-const hotbarElement = document.getElementById('hotbar');
-const aimLabel = document.getElementById('aim-label');
-const mineMeter = document.getElementById('mine-meter');
-const mineFill = document.getElementById('mine-fill');
-const toastElement = document.getElementById('toast');
 const endScreen = document.getElementById('end-screen');
 const endEyebrow = document.getElementById('end-eyebrow');
 const endHeading = document.getElementById('end-heading');
@@ -37,6 +36,9 @@ const endScore = document.getElementById('end-score');
 const endBest = document.getElementById('end-best');
 const restartButton = document.getElementById('restart-button');
 
+const audio = createAudio();
+const hud = createHud();
+
 // ---- renderer, camera, sky --------------------------------------------------
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -44,16 +46,21 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xf0c9a4, 85, 250);
+scene.fog = new THREE.Fog(0xf0c9a4, 60, 275);
 
 const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.08, 700);
 camera.rotation.order = 'YXZ';
 
+const SKY_COOL = { top: new THREE.Color(0x2f6f86), horizon: new THREE.Color(0xf4c9a2) };
+const SKY_DUSK = { top: new THREE.Color(0x3a3468), horizon: new THREE.Color(0xf08a55) };
+const skyTop = new THREE.Color();
+const skyHorizon = new THREE.Color();
+
 function createSkyDome() {
   const material = new THREE.ShaderMaterial({
     uniforms: {
-      topColor: { value: new THREE.Color(0x2f6f86) },
-      horizonColor: { value: new THREE.Color(0xf4c9a2) },
+      topColor: { value: SKY_COOL.top.clone() },
+      horizonColor: { value: SKY_COOL.horizon.clone() },
     },
     vertexShader: `
       varying vec3 skyDirection;
@@ -79,7 +86,10 @@ function createSkyDome() {
   dome.name = 'Sky dome';
   dome.frustumCulled = false;
   scene.add(dome);
+  return material;
 }
+
+const skyMaterial = createSkyDome();
 
 function createSunSprite() {
   const sunCanvas = document.createElement('canvas');
@@ -100,17 +110,20 @@ function createSunSprite() {
   sun.scale.set(120, 120, 1);
   sun.name = 'Low sun';
   scene.add(sun);
+  return sun;
 }
 
+const sun = createSunSprite();
+
 const clouds = [];
-function createCloud(x, y, z) {
-  const material = new THREE.MeshBasicMaterial({ color: 0xf8eddc, transparent: true, opacity: 0.9, fog: true });
+function createCloud(x, y, z, scale = 1) {
+  const material = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.82, fog: true });
   const group = new THREE.Group();
   const puffs = [
-    [0, 0, 0, 11, 1.3, 5.5],
-    [6, 0.8, 1, 6, 1.1, 4],
-    [-5.5, 0.5, -1, 5.5, 1, 3.6],
-    [1.5, 1.7, 0.5, 5, 0.9, 3],
+    [0, 0, 0, 11, 1.1, 5.5],
+    [6, 0.7, 1, 6, 0.9, 4],
+    [-5.5, 0.4, -1, 5.5, 0.8, 3.6],
+    [1.5, 1.5, 0.5, 5, 0.7, 3],
   ];
   for (const [px, py, pz, w, h, d] of puffs) {
     const puff = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
@@ -118,19 +131,20 @@ function createCloud(x, y, z) {
     group.add(puff);
   }
   group.position.set(x, y, z);
-  group.userData.speed = 0.35 + Math.random() * 0.5;
+  group.scale.setScalar(scale);
+  group.userData.speed = 0.3 + Math.random() * 0.45;
   group.name = 'Cloud';
   scene.add(group);
   clouds.push(group);
 }
 
-createSkyDome();
-createSunSprite();
-createCloud(-55, 40, 25);
-createCloud(18, 46, -60);
-createCloud(62, 38, 18);
-createCloud(-30, 35, 70);
-createCloud(85, 43, -35);
+// Far below the isle, so they read as weather under a floating island.
+createCloud(-58, 4, 26);
+createCloud(22, 1, -62);
+createCloud(66, 7, 20, 1.15);
+createCloud(-34, 2, 72);
+createCloud(88, 9, -38, 1.25);
+createCloud(-8, -1, 12, 0.9);
 
 // ---- world, player, interaction --------------------------------------------
 
@@ -145,23 +159,19 @@ let bestScore = 0;
 let runActive = false;
 let runEnded = false;
 let lastResult = null;
+let runTime = 0;
 
-let toastTimer = 0;
-function showToast(text) {
-  toastElement.textContent = text;
-  toastElement.classList.add('visible');
-  window.clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => toastElement.classList.remove('visible'), 2400);
-}
+const particles = createBlockParticles({ scene });
 
 const shrines = createShrines({
   world,
   scene,
   sites: world.shrineSites,
   onShrineComplete: (shrine) => {
-    showToast(`${shrine.name} shrine complete · its Skygem wakes`);
+    hud.showToast(`${shrine.name} shrine complete · its Skygem wakes`);
     gems.unlock(shrine.shrineIndex);
   },
+  onPositionLocked: () => audio.sparkle(),
 });
 
 const crumble = createCrumble({
@@ -171,26 +181,38 @@ const crumble = createCrumble({
   onTerrainChanged: () => {
     terrainDirty = true;
   },
-  onWarning: () => showToast('The outer ring is giving way…'),
-  onRingDetached: () => showToast('A ring of the isle breaks away.'),
-  onComplete: () => endRun('crumbled'),
+  onWarning: () => {
+    hud.showToast('The outer ring is giving way…');
+    audio.startRumble();
+  },
+  onRingDetached: () => {
+    hud.showToast('A ring of the isle breaks away.');
+    audio.stopRumble();
+  },
+  onComplete: () => {
+    audio.stopRumble();
+    endRun('crumbled');
+  },
 });
 
 const gems = createGems({
   scene,
   sites: world.shrineSites,
   hiddenSite: world.hiddenSite,
+  onGemUnlocked: () => audio.chime(),
   onGemCollected: () => {
     gemsCollected += 1;
     score += 150;
     crumble.setGemCount(gemsCollected);
-    showToast(`Skygem ${gemsCollected} of 5 · +150`);
+    hud.showToast(`Skygem ${gemsCollected} of 5 · +150`);
+    audio.chime();
     if (gemsCollected >= 5) endRun('won');
   },
   onRelicCollected: () => {
     relicCollected = true;
     score += 300;
-    showToast('Sky Relic +300');
+    hud.showToast('Sky Relic +300');
+    audio.chime();
   },
 });
 
@@ -211,50 +233,30 @@ const interaction = createBlockInteraction({
   onWorldChange: () => {
     terrainDirty = true;
   },
-  onBlockBroken: (blockId) => {
+  onBlockBroken: (blockId, x, y, z) => {
+    particles.burst(blockId, x, y, z);
+    audio.knock();
     if (blockId === BLOCK.STARITE_ORE) {
       score += 25;
-      showToast('Starite Ore +25');
+      hud.showToast('Starite Ore +25');
     }
   },
-  onLockedBlock: () => showToast('That stone is bound to the shrine.'),
+  onBlockPlaced: () => audio.thock(),
+  onLockedBlock: () => hud.showToast('That stone is bound to the shrine.'),
 });
 
-// ---- HUD --------------------------------------------------------------------
+// ---- sky warmth -------------------------------------------------------------
 
-const slotElements = [];
-const slotCounts = [];
-PLACEABLE_BLOCKS.forEach((blockId, index) => {
-  const slot = document.createElement('div');
-  slot.className = 'slot';
-  slot.appendChild(createBlockIcon(blockId));
-  const key = document.createElement('span');
-  key.className = 'key';
-  key.textContent = String(index + 1);
-  const count = document.createElement('span');
-  count.className = 'count';
-  slot.append(key, count);
-  hotbarElement.appendChild(slot);
-  slotElements.push(slot);
-  slotCounts.push(count);
-});
-
-function updateHud() {
-  const state = interaction.getHudState();
-  slotElements.forEach((slot, index) => {
-    slot.classList.toggle('selected', index === state.selectedIndex);
-    slotCounts[index].textContent = String(state.counts[PLACEABLE_BLOCKS[index]] ?? 0);
-  });
-  if (state.aimedName === null) aimLabel.textContent = '';
-  else if (state.aimedBlockId === BLOCK.SKYGEM_CRYSTAL) aimLabel.textContent = 'Skygem Crystal · unyielding';
-  else aimLabel.textContent = state.aimedName;
-  if (state.progress > 0.001) {
-    mineMeter.classList.add('active');
-    mineFill.style.width = `${Math.round(state.progress * 100)}%`;
-  } else {
-    mineMeter.classList.remove('active');
-    mineFill.style.width = '0%';
-  }
+/** Ease the sky and fog from clear morning blue toward a dusk orange as a run goes on. */
+function updateSky() {
+  const t = Math.min(1, runTime / DUSK_SECONDS);
+  const ease = t * t * (3 - 2 * t);
+  skyTop.copy(SKY_COOL.top).lerp(SKY_DUSK.top, ease);
+  skyHorizon.copy(SKY_COOL.horizon).lerp(SKY_DUSK.horizon, ease);
+  skyMaterial.uniforms.topColor.value.copy(skyTop);
+  skyMaterial.uniforms.horizonColor.value.copy(skyHorizon);
+  scene.fog.color.copy(skyHorizon);
+  sun.material.color.setRGB(1, 1 - ease * 0.12, 1 - ease * 0.28);
 }
 
 // ---- start, pause and pointer lock -----------------------------------------
@@ -263,13 +265,13 @@ let hasStarted = false;
 
 function showTitle() {
   titleScreen.hidden = false;
-  hudElement.classList.add('hidden');
+  hud.setVisible(false);
 }
 
 function showPlaying() {
   titleScreen.hidden = true;
   endScreen.hidden = true;
-  hudElement.classList.remove('hidden');
+  hud.setVisible(true);
 }
 
 /** Close the run, remember the best score of this visit, and show the result card. */
@@ -278,6 +280,7 @@ function endRun(result) {
   runEnded = true;
   runActive = false;
   lastResult = result;
+  audio.stopRumble();
   if (result === 'won') crumble.stop();
   bestScore = Math.max(bestScore, score);
   const won = result === 'won';
@@ -292,9 +295,11 @@ function endRun(result) {
   endScore.textContent = String(score);
   endBest.textContent = String(bestScore);
   endScreen.hidden = false;
-  hudElement.classList.add('hidden');
+  hud.setVisible(false);
   titleScreen.hidden = true;
   if (document.pointerLockElement) document.exitPointerLock();
+  if (won) audio.win();
+  else audio.lose();
 }
 
 /** Rebuild the same island, empty the inventories and start a fresh run in place. */
@@ -302,6 +307,7 @@ function resetRun() {
   runEnded = false;
   runActive = true;
   lastResult = null;
+  runTime = 0;
   score = 0;
   gemsCollected = 0;
   relicCollected = false;
@@ -313,22 +319,27 @@ function resetRun() {
   crumble.reset();
   shrines.reset();
   gems.reset();
+  particles.reset();
+  audio.stopRumble();
+  updateSky();
   endScreen.hidden = true;
   titleScreen.hidden = true;
-  hudElement.classList.remove('hidden');
+  hud.setVisible(true);
   hasStarted = true;
-  updateHud();
+  hud.update({ interaction, score, gems: gemsCollected, crumble: crumble.getState(), shrine: shrines.nearestState(player.getPosition()) });
   player.requestPointerLock();
 }
 
 titleScreen.addEventListener('click', () => {
   if (runEnded) return;
+  audio.unlock();
   runActive = true;
   player.requestPointerLock();
 });
 
 restartButton.addEventListener('click', (event) => {
   event.stopPropagation();
+  audio.unlock();
   resetRun();
 });
 
@@ -342,12 +353,15 @@ document.addEventListener('pointerlockchange', () => {
     hasStarted = true;
     runActive = true;
     showPlaying();
+    if (crumble.getState().warning) audio.startRumble();
     return;
   }
+  audio.stopRumble();
   if (runEnded) return;
   if (hasStarted) {
+    titleEyebrow.textContent = 'The isle waits';
     titleHeading.textContent = 'Paused';
-    titleMessage.textContent = 'The isle waits. Click to take the mouse back.';
+    titleMessage.textContent = 'Click to take the mouse back. The isle is not crumbling while you are away.';
     playButton.textContent = 'Return to the isle';
   }
   showTitle();
@@ -366,6 +380,7 @@ window.addEventListener('resize', () => {
 // ---- the loop ---------------------------------------------------------------
 
 player.update(0);
+updateSky();
 const clock = new THREE.Clock();
 let accumulator = 0;
 
@@ -373,18 +388,30 @@ let accumulator = 0;
 function simulate(dt) {
   player.update(dt);
   if (runEnded) return;
+  runTime += dt;
   interaction.update(dt);
   if (runEnded) return;
   crumble.update(dt);
   if (runEnded) return;
   shrines.update(dt);
   gems.update(dt, player.getPosition());
+  particles.update(dt);
 }
 
 function flushTerrain() {
   if (!terrainDirty) return;
   rebuildTerrainMesh(terrainMesh, world);
   terrainDirty = false;
+}
+
+function paintHud() {
+  hud.update({
+    interaction,
+    score,
+    gems: gemsCollected,
+    crumble: crumble.getState(),
+    shrine: shrines.nearestState(player.getPosition()),
+  });
 }
 
 function frame() {
@@ -408,10 +435,11 @@ function frame() {
 
   for (const cloud of clouds) {
     cloud.position.x += cloud.userData.speed * delta;
-    if (cloud.position.x > 110) cloud.position.x = -110;
+    if (cloud.position.x > 115) cloud.position.x = -115;
   }
+  updateSky();
 
-  updateHud();
+  paintHud();
   renderer.render(scene, camera);
 }
 
@@ -425,14 +453,14 @@ function advance(seconds) {
     steps += 1;
   }
   flushTerrain();
-  updateHud();
+  paintHud();
   return steps;
 }
 
 // A small window onto the run for automated checks: state in, no cheats in normal play.
 window.__edgefall = {
   state: () => {
-    const hud = interaction.getHudState();
+    const hudState = interaction.getHudState();
     const position = player.getPosition();
     return {
       mode: runEnded ? 'ended' : player.isPointerLocked() ? 'playing' : 'paused',
@@ -448,11 +476,25 @@ window.__edgefall = {
       gemState: gems.getState(),
       player: { x: position.x, y: position.y, z: position.z },
       endScreenVisible: !endScreen.hidden,
-      counts: { ...hud.counts },
-      selected: hud.selectedBlockId,
-      aimedName: hud.aimedName,
-      aimedBlockId: hud.aimedBlockId,
-      miningProgress: hud.progress,
+      counts: { ...hudState.counts },
+      selected: hudState.selectedBlockId,
+      aimedName: hudState.aimedName,
+      aimedBlockId: hudState.aimedBlockId,
+      miningProgress: hudState.progress,
+      visuals: {
+        skyTop: `#${skyTop.getHexString()}`,
+        skyHorizon: `#${skyHorizon.getHexString()}`,
+        particles: particles.getCount(),
+      },
+      hud: {
+        gemCount: document.getElementById('hud-gem-count').textContent,
+        crumbleWidth: document.getElementById('hud-crumble-fill').style.width,
+        warning: document.getElementById('hud-crumble').classList.contains('warning'),
+        score: document.getElementById('hud-score').textContent,
+        integrityWidth: document.getElementById('hud-integrity-fill').style.width,
+        context: document.getElementById('hud-context').textContent,
+        selectedSlot: [...document.querySelectorAll('#hotbar .slot')].findIndex((slot) => slot.classList.contains('selected')),
+      },
     };
   },
   teleport: (x, y, z, yaw, pitch) => player.teleport(x, y, z, yaw, pitch),

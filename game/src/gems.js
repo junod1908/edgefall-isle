@@ -28,35 +28,12 @@ function glowTexture(inner, outer) {
   return texture;
 }
 
-let audio = null;
-/** A short synthesized chime; no sound file is loaded. Browsers start audio after the first click. */
-function playChime(frequencies) {
-  try {
-    audio = audio ?? new (window.AudioContext || window.webkitAudioContext)();
-    if (audio.state === 'suspended') audio.resume();
-    const start = audio.currentTime;
-    frequencies.forEach((frequency, index) => {
-      const oscillator = audio.createOscillator();
-      const gain = audio.createGain();
-      oscillator.type = 'sine';
-      oscillator.frequency.value = frequency;
-      gain.gain.setValueAtTime(0.0001, start + index * 0.09);
-      gain.gain.exponentialRampToValueAtTime(0.14, start + index * 0.09 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + index * 0.09 + 0.9);
-      oscillator.connect(gain).connect(audio.destination);
-      oscillator.start(start + index * 0.09);
-      oscillator.stop(start + index * 0.09 + 0.95);
-    });
-  } catch {
-    // Audio is a flourish, never a requirement.
-  }
-}
-
 /**
- * Create the five Skygems and the Sky Relic. `onGemCollected` and `onRelicCollected` are called
- * once each when the player touches them. `unlock(index)` frees a shrine's gem after its pattern.
+ * Create the five Skygems and the Sky Relic. `onGemUnlocked`, `onGemCollected` and
+ * `onRelicCollected` are called once each as those things happen; sound lives in audio.js.
+ * `unlock(index)` frees a shrine's gem after its pattern.
  */
-export function createGems({ scene, sites, hiddenSite, onGemCollected, onRelicCollected }) {
+export function createGems({ scene, sites, hiddenSite, onGemUnlocked, onGemCollected, onRelicCollected }) {
   const skyGlow = glowTexture('rgba(236, 228, 255, 1)', 'rgba(150, 128, 255, 0.5)');
   const relicGlow = glowTexture('rgba(255, 248, 210, 1)', 'rgba(255, 200, 90, 0.5)');
   const gems = sites.map((site) => {
@@ -132,7 +109,7 @@ export function createGems({ scene, sites, hiddenSite, onGemCollected, onRelicCo
     gem.material.opacity = 1;
     gem.material.color.setHex(0xc9bcff);
     gem.glow.material.opacity = 0.85;
-    playChime([784, 1046.5]);
+    if (onGemUnlocked) onGemUnlocked(index);
   }
 
   function touches(playerPosition, x, y, z) {
@@ -171,7 +148,6 @@ export function createGems({ scene, sites, hiddenSite, onGemCollected, onRelicCo
         gem.collected = true;
         gem.state = 'collected';
         gem.group.visible = false;
-        playChime([1046.5, 1318.5, 1568]);
         if (onGemCollected) onGemCollected(gem.index);
       }
     }
@@ -183,7 +159,6 @@ export function createGems({ scene, sites, hiddenSite, onGemCollected, onRelicCo
       if (touches(playerPosition, relic.x, relic.group.position.y, relic.z)) {
         relic.collected = true;
         relic.group.visible = false;
-        playChime([523.25, 783.99, 1046.5]);
         if (onRelicCollected) onRelicCollected();
       }
     }

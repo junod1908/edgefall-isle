@@ -9,8 +9,8 @@ loaded from the network, and there is no build step.
 The island is coming apart. A crumble timer peels away its outer ring every few seconds, and the
 player has to bridge out to five shrine islets, finish each ghost pattern and carry its Skygem
 home before the last ring goes. A golden Sky Relic waits on the hidden islet for anyone curious
-enough to look. The chain from title card to win or loss, and a fresh run afterwards, is complete;
-an in-play HUD is the next session.
+enough to look. The title card, in-play HUD, synthesized sound, win and loss cards and the fresh
+run afterwards are all complete.
 
 ## Running it
 
@@ -96,17 +96,22 @@ icons come from those same pixels.
   animation and island integrity.
 - `game/src/shrines.js` — the five ghost patterns, translucent kind-tinted ghosts, lock-in
   sparkles and rings, the locked-cell set and the nearest shrine's matched count.
-- `game/src/gems.js` — the five pulsing Skygems, their descent and chime, touch collection, and
-  the hidden Sky Relic.
+- `game/src/gems.js` — the five pulsing Skygems, their descent, touch collection, and the hidden
+  Sky Relic. Sound comes from `audio.js` through its callbacks.
+- `game/src/hud.js` — paints Skygems, the crumble clock, score, island integrity, the nearest
+  shrine's matched count and the carried-block inventory.
+- `game/src/audio.js` — every sound, synthesized with WebAudio (knock, thock, sparkle, chime,
+  rumble, win and lose stingers); no audio files.
+- `game/src/particles.js` — block-coloured chips thrown out of a mined block.
 - `game/src/main.js` — boots the renderer, sky, sun and clouds, wires the player, interaction,
-  crumble, shrines and gems, keeps score, runs the fixed-step loop and the end/restart flow.
+  crumble, shrines, gems, HUD and audio, keeps score, runs the fixed-step loop and the
+  end/restart flow.
 - `game/vendor/three.module.min.js` — Three.js r170, MIT, unmodified.
 
-## For the next session
+## Checking a run
 
-The in-play HUD is the visible gap: `crumble.getState()` exposes the countdown, warning flag,
-interval and integrity (the warning flag is what should turn the countdown red),
-`shrines.nearestState(playerPosition)` gives the nearest shrine's matched/total count and name,
-and `gems.getState()` gives the collected count and each gem's state. `window.__edgefall` also
-holds a read-only state snapshot and `advance(seconds)` for automated checks. Score and best
-score live in `main.js`; the end card already shows them.
+`window.__edgefall` holds a read-only state snapshot (including the HUD's rendered values),
+`advance(seconds)` to step the simulation without a pointer lock, and teleport/mine/place hooks.
+The card is readable state-first: a headless Chromium in this container loses its WebGL context,
+so checks should read the snapshot and DOM rather than judge pixels. Score and best score live in
+`main.js`.
