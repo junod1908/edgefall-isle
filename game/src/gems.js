@@ -7,6 +7,10 @@ const HOVER_HEIGHT = 1.6;
 const REST_HEIGHT = 0.42;
 const DESCEND_SECONDS = 1.2;
 const TOUCH_DISTANCE = 1.15;
+// A gem resting on a two-block pedestal sits 2.4 blocks above the pad under the player's feet,
+// so reaching up to it has to count as a touch.
+const TOUCH_ABOVE = 3.05;
+const TOUCH_BELOW = 0.9;
 
 function glowTexture(inner, outer) {
   const canvas = document.createElement('canvas');
@@ -134,7 +138,7 @@ export function createGems({ scene, sites, hiddenSite, onGemCollected, onRelicCo
   function touches(playerPosition, x, y, z) {
     const horizontal = Math.hypot(playerPosition.x - x, playerPosition.z - z);
     if (horizontal > TOUCH_DISTANCE) return false;
-    return y > playerPosition.y - 0.7 && y < playerPosition.y + 2.2;
+    return y > playerPosition.y - TOUCH_BELOW && y < playerPosition.y + TOUCH_ABOVE;
   }
 
   function update(dt, playerPosition) {
